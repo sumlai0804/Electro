@@ -162,6 +162,12 @@
     .price-field { position: relative; display: flex; align-items: center; }
     .price-prefix { position: absolute; left: 14px; font-size: 14px; font-weight: 700; color: var(--ink-3); }
     .price-field .m-input { padding-left: 52px; font-weight: 700; }
+    .prod-row { display: flex; align-items: center; gap: 12px; }
+    .prod-thumb {
+      width: 64px; height: 64px; border-radius: 10px; border: 1px solid var(--border);
+      background: #fff; object-fit: contain; flex-shrink: 0; cursor: pointer; padding: 2px;
+    }
+    .prod-row-text { flex: 1; min-width: 0; }
     .photo-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .photo-mini-btn {
       min-height: 48px; border-radius: 12px; border: 1.5px solid var(--border-strong);
@@ -358,14 +364,13 @@
 
     function getSectionSteps(sectionName, store) {
       if (!store) return [];
-      const secItems = state.items.filter(it => it.section === sectionName && Number(it.active) === 1);
       const steps = [];
-      const categories = ['Display', 'Price', 'GSKU', 'TPR', 'SBD', 'Promoter'];
+      const categories = ['Display', 'GSKU', 'Promoter'];
       categories.forEach(cat => {
         const vis = getVisibleItems(sectionName, cat, store);
         if (vis.length > 0) {
           steps.push({ type: 'items', section: sectionName, category: cat, items: vis });
-          if (cat === 'Display' || cat === 'SBD' || cat === 'Promoter') {
+          if (cat === 'Display') {
             steps.push({
               type: 'photo',
               section: sectionName,
@@ -799,7 +804,12 @@
               <p class="step-desc">請輸入貨架標示售價（HK$），無售賣可留空。</p>
               ${cur.items.map(it => `
                 <div class="price-card-item">
-                  <div class="price-item-head">${it.brand ? `<span class="brand-tag">${esc(it.brand)}</span>` : ''}<span>${esc(it.label)}</span></div>
+                  <div class="prod-row">
+                    ${it.imageUrl ? `<img class="prod-thumb" src="${esc(it.imageUrl)}" alt="${esc(it.label)}" data-prod-zoom="${esc(it.imageUrl)}" data-prod-title="${esc(it.label)}" onerror="this.style.display='none'" />` : ''}
+                    <div class="prod-row-text">
+                      <div class="price-item-head">${it.brand ? `<span class="brand-tag">${esc(it.brand)}</span>` : ''}<span>${esc(it.label)}</span></div>
+                    </div>
+                  </div>
                   <div class="price-field"><span class="price-prefix">HK$</span>
                     <input type="number" inputmode="decimal" min="0" step="any" class="m-input tabular" data-price="${esc(it.varId)}" value="${esc(state.draft.answers[it.varId] ?? '')}" placeholder="輸入價錢（無售賣可留空）" />
                   </div>
@@ -814,7 +824,12 @@
                 const v = state.draft.answers[it.varId];
                 const selOpt = opts.find(o => o.code === Number(v));
                 return `<div class="q-card">
-                  <div class="q-card-title">${esc(it.label)}${it.zh ? ` <span style="font-weight:500;color:var(--ink-3);">(${esc(it.zh)})</span>` : ''}</div>
+                  <div class="prod-row" style="margin-bottom:12px;">
+                    ${it.imageUrl ? `<img class="prod-thumb" src="${esc(it.imageUrl)}" alt="${esc(it.label)}" data-prod-zoom="${esc(it.imageUrl)}" data-prod-title="${esc(it.label)}" onerror="this.style.display='none'" />` : ''}
+                    <div class="prod-row-text">
+                      <div class="q-card-title" style="margin:0;">${esc(it.label)}${it.zh ? ` <span style="font-weight:500;color:var(--ink-3);">(${esc(it.zh)})</span>` : ''}</div>
+                    </div>
+                  </div>
                   <div class="choice-list">
                     ${opts.map(o => {
                       const sel = Number(v) === o.code;
@@ -896,6 +911,9 @@
           const [pk, i] = b.dataset.del.split(':');
           state.draft.photos[pk].splice(Number(i), 1);
           saveJson(DRAFT_KEY, state.draft); render();
+        });
+        stage.querySelectorAll('[data-prod-zoom]').forEach(im => im.onclick = () => {
+          openSheet(im.dataset.prodTitle || '產品圖片', `<img src="${esc(im.dataset.prodZoom)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#fff;" />`);
         });
         stage.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => {
           const [pk, i] = im.dataset.zoom.split(':');
