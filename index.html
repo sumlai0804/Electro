@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Electro Tracking 2026 · 店舖核查問卷</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="mobile-shell">
+    <!-- Minimal Top Header -->
+    <header class="m-header">
+      <button id="btn-top-back" class="icon-btn invisible" aria-label="返回上一頁">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+
+      <div class="m-header-center">
+        <div id="header-title" class="m-header-title">Electro Tracking 2026</div>
+        <div id="header-sub" class="m-header-sub"></div>
+      </div>
+
+      <button id="btn-open-menu" class="icon-btn" aria-label="紀錄及匯出">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <span id="menu-count-dot" class="count-dot hidden">0</span>
+      </button>
+    </header>
+
+    <!-- Thin Progress Bar -->
+    <div class="progress-track">
+      <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
+    </div>
+
+    <!-- Single-Focus Question Viewport -->
+    <main id="question-stage" class="q-stage"></main>
+
+    <!-- Sticky Bottom Action Bar (Thumb-Friendly) -->
+    <footer id="bottom-bar" class="bottom-bar"></footer>
+
+    <!-- Compact Toast -->
+    <div id="toast-host" class="toast-host" aria-live="polite"></div>
+
+    <!-- Lightweight Overlay Modal / Drawer (Records, Export, Photo Lightbox) -->
+    <div id="sheet-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Core Survey Logic & Store Master (20 real stores from Storelist.xlsx) -->
+  <script src="js/surveySchema.js"></script>
+  <script src="js/storeMaster.js"></script>
+  <script src="js/ruleEngine.js"></script>
+  <script src="js/exportUtils.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
