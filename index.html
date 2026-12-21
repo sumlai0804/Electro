@@ -4,51 +4,1071 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#ffffff" />
-  <title>Electro Tracking 2026 · 店舖核查問卷</title>
-  <link rel="stylesheet" href="styles.css" />
+  <title>店舖核查問卷</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --border: #e5e9f0;
+      --border-strong: #cbd5e1;
+      --ink: #111827;
+      --ink-2: #4b5563;
+      --ink-3: #6b7280;
+      --accent: #111827;
+      --sec1: #d97706; --sec1-soft: #fffbeb;
+      --sec2: #0284c7; --sec2-soft: #f0f9ff;
+      --sec3: #0d9488; --sec3-soft: #f0fdfa;
+      --pass: #16a34a; --pass-soft: #f0fdf4;
+      --fail: #dc2626; --fail-soft: #fef2f2;
+      --warn: #d97706; --warn-soft: #fffbeb;
+      --radius: 14px;
+      --font: "PingFang HK", "Microsoft JhengHei", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: #e9eef5; color: var(--ink);
+      font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+    }
+    .hidden { display: none !important; }
+    .invisible { visibility: hidden; pointer-events: none; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mobile-shell {
+      width: 100%; max-width: 520px; min-height: 100dvh; margin: 0 auto;
+      background: var(--bg); display: flex; flex-direction: column; position: relative;
+      box-shadow: 0 0 36px rgba(15, 23, 42, 0.08);
+    }
+    .m-header {
+      position: sticky; top: 0; z-index: 30; height: 54px; background: var(--surface);
+      border-bottom: 1px solid var(--border); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 10px; gap: 8px;
+    }
+    .m-header-center { flex: 1; min-width: 0; text-align: center; }
+    .m-header-title { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .m-header-sub { font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .icon-btn {
+      position: relative; width: 40px; height: 40px; border-radius: 10px; border: none;
+      background: transparent; color: var(--ink); display: inline-flex; align-items: center;
+      justify-content: center; cursor: pointer; flex-shrink: 0;
+    }
+    .count-dot {
+      position: absolute; top: 4px; right: 4px; min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 999px; background: var(--sec2); color: #fff; font-size: 10.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .progress-track { position: sticky; top: 54px; z-index: 29; height: 3.5px; background: #e2e8f0; width: 100%; }
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.25s ease, background 0.25s ease; }
+    .progress-fill.t-0 { background: var(--sec1); }
+    .progress-fill.t-1 { background: var(--sec2); }
+    .progress-fill.t-2 { background: var(--sec3); }
+    .progress-fill.t-pass { background: var(--pass); }
+    .q-stage { flex: 1; padding: 18px 16px 104px; display: flex; flex-direction: column; gap: 14px; }
+    .step-kicker {
+      display: inline-flex; align-items: center; font-size: 12px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px; background: #e5e7eb; color: var(--ink-2); align-self: flex-start;
+    }
+    .step-kicker.t-0 { background: var(--sec1-soft); color: #92400e; }
+    .step-kicker.t-1 { background: var(--sec2-soft); color: #075985; }
+    .step-kicker.t-2 { background: var(--sec3-soft); color: #115e59; }
+    .step-kicker.t-pass { background: var(--pass-soft); color: #166534; }
+    .step-title { margin: 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+    .step-desc { margin: -6px 0 2px; font-size: 14px; color: var(--ink-2); }
+    .q-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .q-card-title { font-size: 15.5px; font-weight: 700; margin: 0 0 12px; line-height: 1.38; }
+    .choice-list { display: flex; flex-direction: column; gap: 9px; }
+    .choice-btn {
+      width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid var(--border); background: var(--subtle); color: var(--ink);
+      font-family: inherit; font-size: 14.5px; font-weight: 600; text-align: left;
+      display: flex; align-items: center; gap: 12px; cursor: pointer;
+    }
+    .choice-radio {
+      width: 22px; height: 22px; border-radius: 999px; border: 2px solid var(--border-strong);
+      background: #fff; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 800; color: transparent;
+    }
+    .choice-btn.selected { background: #eff6ff; border-color: var(--sec2); color: #0c4a6e; }
+    .choice-btn.selected .choice-radio { background: var(--sec2); border-color: var(--sec2); color: #fff; }
+    .choice-btn.selected.st-pass { background: var(--pass-soft); border-color: var(--pass); color: #14532d; }
+    .choice-btn.selected.st-pass .choice-radio { background: var(--pass); border-color: var(--pass); }
+    .choice-btn.selected.st-fail { background: var(--fail-soft); border-color: var(--fail); color: #7f1d1d; }
+    .choice-btn.selected.st-fail .choice-radio { background: var(--fail); border-color: var(--fail); }
+    .choice-btn.selected.st-warn { background: var(--warn-soft); border-color: var(--warn); color: #78350f; }
+    .choice-btn.selected.st-warn .choice-radio { background: var(--warn); border-color: var(--warn); }
+    .choice-btn.selected.st-na { background: #f1f5f9; border-color: #64748b; color: #334155; }
+    .choice-btn.selected.st-na .choice-radio { background: #64748b; border-color: #64748b; }
+    .field-label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-2); margin-bottom: 6px; }
+    .m-input {
+      display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 48px;
+      padding: 11px 14px; border: 1.5px solid var(--border-strong); border-radius: 12px;
+      background: #fff; color: var(--ink); font-family: inherit; font-size: 16px;
+    }
+    .m-input:focus { outline: none; border-color: var(--sec2); box-shadow: 0 0 0 3px rgba(2,132,199,0.14); }
+    input[type="date"].m-input {
+      -webkit-appearance: none; appearance: none; height: 46px; min-height: 46px;
+      line-height: 22px; padding: 10px 14px; text-align: left; overflow: hidden;
+    }
+    input[type="date"].m-input::-webkit-date-and-time-value { text-align: left; margin: 0; }
+    .reason-wrap { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #fecaca; }
+    .store-list { display: flex; flex-direction: column; gap: 8px; max-height: 330px; overflow-y: auto; }
+    .store-item {
+      width: 100%; padding: 13px 14px; border-radius: 12px; border: 1.5px solid var(--border);
+      background: var(--surface); text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: inherit;
+    }
+    .store-item.selected { border-color: var(--ink); background: #f8fafc; box-shadow: 0 0 0 2px rgba(17,24,39,0.08); }
+    .store-num {
+      display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px;
+      border-radius: 9px; background: #f1f5f9; font-size: 13px; font-weight: 800; flex-shrink: 0;
+    }
+    .store-item.selected .store-num { background: var(--ink); color: #fff; }
+    .store-info-confirm {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px;
+    }
+    .store-info-row { display: flex; gap: 8px; }
+    .store-info-row span:first-child { color: var(--ink-3); min-width: 58px; flex-shrink: 0; }
+    .store-info-row span:last-child { color: var(--ink); font-weight: 600; }
+    .section-btn {
+      width: 100%; padding: 18px 16px; border-radius: 16px; border: 1.5px solid var(--border);
+      background: var(--surface); display: flex; align-items: center; gap: 14px; text-align: left;
+      cursor: pointer; font-family: inherit;
+    }
+    .section-btn.done { border-color: var(--pass); background: var(--pass-soft); }
+    .sec-badge {
+      width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center;
+      justify-content: center; font-weight: 800; font-size: 15px; flex-shrink: 0;
+    }
+    .sec-t-0 .sec-badge { background: var(--sec1-soft); color: var(--sec1); }
+    .sec-t-1 .sec-badge { background: var(--sec2-soft); color: var(--sec2); }
+    .sec-t-2 .sec-badge { background: var(--sec3-soft); color: var(--sec3); }
+    .section-btn.done .sec-badge { background: var(--pass); color: #fff; }
+    .sec-title { font-size: 17px; font-weight: 800; }
+    .sec-sub { font-size: 13px; color: var(--ink-3); margin-top: 2px; }
+    .sec-arrow { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--ink-3); white-space: nowrap; flex-shrink: 0; }
+    .section-btn.done .sec-arrow { color: var(--pass); }
+    .price-card-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .price-item-head { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; font-weight: 600; }
+    .brand-tag {
+      font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;
+      background: #f1f5f9; color: var(--ink-2); flex-shrink: 0; margin-top: 1px;
+    }
+    .price-field { position: relative; display: flex; align-items: center; }
+    .price-prefix { position: absolute; left: 14px; font-size: 14px; font-weight: 700; color: var(--ink-3); }
+    .price-field .m-input { padding-left: 52px; font-weight: 700; }
+    .photo-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .photo-mini-btn {
+      min-height: 48px; border-radius: 12px; border: 1.5px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+    }
+    .photo-mini-btn.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .photo-thumb { position: relative; aspect-ratio: 1/1; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #0f172a; }
+    .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .photo-del {
+      position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 999px;
+      border: none; background: rgba(17,24,39,0.82); color: #fff; font-size: 16px;
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 520px;
+      z-index: 35; background: rgba(255,255,255,0.96); backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; gap: 10px;
+    }
+    .btn {
+      min-height: 48px; padding: 0 18px; border-radius: 12px; border: 1.5px solid transparent;
+      font-family: inherit; font-size: 15.5px; font-weight: 700; display: inline-flex;
+      align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-full { flex: 1; width: 100%; }
+    .btn-sm { min-height: 36px; padding: 0 12px; font-size: 13px; border-radius: 9px; }
+    .btn-dark { background: var(--ink); color: #fff; }
+    .btn-t-0 { background: var(--sec1); color: #fff; }
+    .btn-t-1 { background: var(--sec2); color: #fff; }
+    .btn-t-2 { background: var(--sec3); color: #fff; }
+    .btn-pass { background: var(--pass); color: #fff; }
+    .btn-soft { background: #f1f5f9; color: var(--ink); border-color: var(--border); }
+    .btn-outline { background: #fff; color: var(--ink); border-color: var(--border-strong); }
+    .btn-danger-text { background: transparent; color: var(--fail); }
+    .done-box { margin-top: 24px; text-align: center; padding: 28px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; }
+    .done-circle {
+      width: 68px; height: 68px; margin: 0 auto 14px; border-radius: 999px;
+      background: var(--pass-soft); color: var(--pass); display: flex; align-items: center;
+      justify-content: center; font-size: 34px; font-weight: 800;
+    }
+    .sheet-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(15,23,42,0.55); display: flex; align-items: flex-end; justify-content: center; }
+    .sheet-panel { width: 100%; max-width: 520px; max-height: 86dvh; background: var(--surface); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 15px 18px; border-bottom: 1px solid var(--border); }
+    .sheet-title { margin: 0; font-size: 16px; font-weight: 800; }
+    .sheet-body { padding: 16px 18px 24px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .record-row { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .toast-host { position: fixed; top: 66px; left: 50%; transform: translateX(-50%); width: calc(100% - 32px); max-width: 460px; z-index: 95; pointer-events: none; }
+    .toast { background: rgba(17,24,39,0.94); color: #fff; padding: 11px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 600; text-align: center; box-shadow: 0 8px 20px rgba(15,23,42,0.2); }
+    .toast.t-warn { background: #b45309; }
+    .toast.t-pass { background: #15803d; }
+    .spinner { width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: var(--ink); border-radius: 50%; animation: spin 0.7s linear infinite; margin: 0 auto 12px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
-  <div id="app" class="mobile-shell">
-    <!-- Minimal Top Header -->
+  <div class="mobile-shell">
     <header class="m-header">
-      <button id="btn-top-back" class="icon-btn invisible" aria-label="返回上一頁">
+      <button id="btn-top-back" class="icon-btn invisible" aria-label="返回">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
       </button>
-
       <div class="m-header-center">
-        <div id="header-title" class="m-header-title">Electro Tracking 2026</div>
+        <div id="header-title" class="m-header-title">店舖核查問卷</div>
         <div id="header-sub" class="m-header-sub"></div>
       </div>
-
-      <button id="btn-open-menu" class="icon-btn" aria-label="紀錄及匯出">
+      <button id="btn-open-menu" class="icon-btn" aria-label="紀錄">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
         <span id="menu-count-dot" class="count-dot hidden">0</span>
       </button>
     </header>
-
-    <!-- Thin Progress Bar -->
-    <div class="progress-track">
-      <div id="progress-fill" class="progress-fill" style="width: 0%;"></div>
-    </div>
-
-    <!-- Single-Focus Question Viewport -->
+    <div class="progress-track"><div id="progress-fill" class="progress-fill" style="width:0%;"></div></div>
     <main id="question-stage" class="q-stage"></main>
-
-    <!-- Sticky Bottom Action Bar (Thumb-Friendly) -->
-    <footer id="bottom-bar" class="bottom-bar"></footer>
-
-    <!-- Compact Toast -->
+    <footer id="bottom-bar" class="bottom-bar hidden"></footer>
     <div id="toast-host" class="toast-host" aria-live="polite"></div>
-
-    <!-- Lightweight Overlay Modal / Drawer (Records, Export, Photo Lightbox) -->
     <div id="sheet-backdrop" class="sheet-backdrop hidden" role="dialog" aria-modal="true"></div>
   </div>
 
-  <!-- Core Survey Logic & Store Master (20 real stores from Storelist.xlsx) -->
-  <script src="js/surveySchema.js"></script>
-  <script src="js/storeMaster.js"></script>
-  <script src="js/ruleEngine.js"></script>
-  <script src="js/exportUtils.js"></script>
-  <script src="js/app.js"></script>
+  <script>
+    // =========================================================================
+    // CONFIG: Paste your Google Apps Script Web App /exec URL below!
+    // No store names, product SKUs, or client data exist in this public file;
+    // everything is loaded dynamically from your private Google Sheet.
+    // =========================================================================
+    window.SURVEY_API_URL = 'PASTE_YOUR_EXEC_URL_HERE';
+  </script>
+
+  <script>
+  (function () {
+    const AUDITS_KEY = 'qmi_dynamic_audits_v1';
+    const DRAFT_KEY = 'qmi_dynamic_draft_v1';
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function computeDateInfo(iso) {
+      const p = (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) ? iso.split('-').map(Number) : null;
+      const d = p ? new Date(p[0], p[1] - 1, p[2]) : new Date();
+      const Y = d.getFullYear(), M = d.getMonth() + 1, D = d.getDate();
+      const Q = M <= 3 ? 'JFM' : M <= 6 ? 'AMJ' : M <= 9 ? 'JAS' : 'OND';
+      return { Year: Y, Quarter: Q, Month: M, YMD: Y * 10000 + M * 100 + D };
+    }
+
+    function buildStoreInfo(visitDate, store) {
+      const dt = computeDateInfo(visitDate);
+      return {
+        StoreInfo_1: dt.Year,
+        StoreInfo_2: dt.Quarter,
+        StoreInfo_3: dt.Month,
+        StoreInfo_4: dt.YMD,
+        StoreInfo_5: store ? store.STORECODE : '',
+        StoreInfo_6: store ? (store.Store_Code || store.Store_Name) : '',
+        StoreInfo_7: store ? Number(store.Promoter || 0) : 0
+      };
+    }
+
+    function apiUrl() {
+      const u = typeof window.SURVEY_API_URL === 'string' ? window.SURVEY_API_URL.trim() : '';
+      return u.startsWith('https://script.google.com/') ? u : '';
+    }
+
+    async function callApi(action, extra) {
+      const url = apiUrl();
+      if (!url) throw new Error('尚未設定 SURVEY_API_URL');
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({ action, ...(extra || {}) })
+      });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return await resp.json();
+    }
+
+    function emptyDraft() {
+      return {
+        screen: 'store',
+        visitDate: todayIso(),
+        storeCode: '',
+        storeQuery: '',
+        completedSections: [],
+        answers: {},
+        photos: {},
+        auditor: '',
+        lastSubmitted: null
+      };
+    }
+
+    function loadJson(k, fb) {
+      try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+    }
+
+    function saveJson(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('手機儲存空間不足', 'warn'); }
+    }
+
+    const state = {
+      loading: true,
+      loadError: '',
+      stores: [],
+      items: [],
+      options: {},
+      sections: [],
+      audits: loadJson(AUDITS_KEY, []),
+      draft: { ...emptyDraft(), ...loadJson(DRAFT_KEY, {}) },
+      isSubmitting: false
+    };
+    if (!state.draft.photos) state.draft.photos = {};
+
+    function toast(msg, type) {
+      const h = document.getElementById('toast-host');
+      h.innerHTML = `<div class="toast ${type ? 't-' + type : ''}">${esc(msg)}</div>`;
+      setTimeout(() => { h.innerHTML = ''; }, 2400);
+    }
+
+    function getStore() {
+      return state.stores.find(s => Number(s.STORECODE) === Number(state.draft.storeCode)) || null;
+    }
+
+    function getPhotoBucketKey(sectionName, category) {
+      // Maps Sheet Section + Category to Code.gs photo field keys by index/name
+      const idx = state.sections.indexOf(sectionName);
+      if (idx === 0) return category === 'Display' ? 'braunDisplay' : 'braunSbd';
+      if (idx === 1) return category === 'Display' ? 'oralBDisplay' : 'oralBSbd';
+      return 'promoter';
+    }
+
+    function getSectionSteps(sectionName, store) {
+      if (!store) return [];
+      const secItems = state.items.filter(it => it.section === sectionName && Number(it.active) === 1);
+      const steps = [];
+      const categories = ['Display', 'Price', 'GSKU', 'TPR', 'SBD', 'Promoter'];
+      categories.forEach(cat => {
+        const vis = getVisibleItems(sectionName, cat, store);
+        if (vis.length > 0) {
+          steps.push({ type: 'items', section: sectionName, category: cat, items: vis });
+          if (cat === 'Display' || cat === 'SBD' || cat === 'Promoter') {
+            steps.push({
+              type: 'photo',
+              section: sectionName,
+              category: cat,
+              photoKey: getPhotoBucketKey(sectionName, cat)
+            });
+          }
+        }
+      });
+      return steps;
+    }
+
+    function getVisibleItems(sectionName, category, store) {
+      const sc = Number(store.STORECODE);
+      return state.items
+        .filter(it => {
+          if (it.section !== sectionName || it.category !== category) return false;
+          if (Number(it.active) !== 1) return false;
+          if (it.maxStoreCode !== null && it.maxStoreCode !== '' && Number.isFinite(Number(it.maxStoreCode))) {
+            if (sc > Number(it.maxStoreCode)) return false;
+          }
+          if (it.storeField && Number(store[it.storeField] || 0) <= 0) return false;
+          return true;
+        })
+        .sort((a, b) => a.code - b.code);
+    }
+
+    function getApplicableSections(store) {
+      if (!store) return [];
+      return state.sections.filter(sec => {
+        // Hide promoter-only section if Storelist Promoter == 0
+        const hasOnlyPromoter = state.items
+          .filter(it => it.section === sec && Number(it.active) === 1)
+          .every(it => it.category === 'Promoter');
+        if (hasOnlyPromoter && Number(store.Promoter) === 0) return false;
+        return getSectionSteps(sec, store).length > 0;
+      });
+    }
+
+    // =========================================================================
+    // EXIF PARSER + NATIVE GPS + REVERSE GEOCODE + WATERMARK
+    // =========================================================================
+
+    let cachedGps = null;
+    let lastGpsError = '';
+    let gpsWarming = false;
+    const geocodeCache = {};
+
+    function formatLocalDt(d) {
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    }
+
+    function parseJpegExif(buf) {
+      const res = { dateTime: '', lat: null, lng: null };
+      try {
+        const view = new DataView(buf);
+        if (view.byteLength < 12 || view.getUint16(0, false) !== 0xFFD8) return res;
+        let off = 2;
+        while (off + 4 <= view.byteLength) {
+          const marker = view.getUint16(off, false); off += 2;
+          if (marker === 0xFFE1) {
+            const len = view.getUint16(off, false);
+            if (off + 8 > view.byteLength) break;
+            const hdr = String.fromCharCode(view.getUint8(off + 2), view.getUint8(off + 3), view.getUint8(off + 4), view.getUint8(off + 5));
+            if (hdr !== 'Exif') { off += len; continue; }
+            const tiff = off + 8;
+            const le = view.getUint16(tiff, false) === 0x4949;
+            const firstIfd = view.getUint32(tiff + 4, le);
+            const rAscii = (p, n) => { let s = ''; for (let i = 0; i < n && p + i < view.byteLength; i++) { const c = view.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); } return s.trim(); };
+            const rRat = (p, n) => { const a = []; for (let i = 0; i < n && p + i * 8 + 8 <= view.byteLength; i++) { const num = view.getUint32(p + i * 8, le), den = view.getUint32(p + i * 8 + 4, le); a.push(den ? num / den : 0); } return a; };
+            const parseIfd = s => {
+              const tags = {}; if (s + 2 > view.byteLength) return tags;
+              const cnt = view.getUint16(s, le);
+              for (let i = 0; i < cnt; i++) {
+                const e = s + 2 + i * 12; if (e + 12 > view.byteLength) break;
+                const tag = view.getUint16(e, le), type = view.getUint16(e + 2, le), n = view.getUint32(e + 4, le);
+                const sz = ({ 1: 1, 2: 1, 3: 2, 4: 4, 5: 8 }[type] || 1) * n;
+                const ptr = sz <= 4 ? e + 8 : tiff + view.getUint32(e + 8, le);
+                if (type === 2) tags[tag] = rAscii(ptr, n);
+                else if (type === 4 && n === 1) tags[tag] = view.getUint32(ptr, le);
+                else if (type === 3 && n === 1) tags[tag] = view.getUint16(ptr, le);
+                else if (type === 5) tags[tag] = rRat(ptr, n);
+              }
+              return tags;
+            };
+            const ifd0 = parseIfd(tiff + firstIfd);
+            let dt = ifd0[0x0132] || '';
+            if (ifd0[0x8769]) { const ex = parseIfd(tiff + ifd0[0x8769]); dt = ex[0x9003] || ex[0x9004] || dt; }
+            const m = String(dt).trim().match(/^(\d{4}):(\d{2}):(\d{2})\s+(\d{2}:\d{2}:\d{2})/);
+            if (m) res.dateTime = `${m[1]}-${m[2]}-${m[3]} ${m[4]}`;
+            if (ifd0[0x8825]) {
+              const g = parseIfd(tiff + ifd0[0x8825]);
+              if (Array.isArray(g[0x0002]) && Array.isArray(g[0x0004]) && g[0x0002].length >= 3 && g[0x0004].length >= 3) {
+                let lat = g[0x0002][0] + g[0x0002][1] / 60 + g[0x0002][2] / 3600;
+                let lng = g[0x0004][0] + g[0x0004][1] / 60 + g[0x0004][2] / 3600;
+                if (g[0x0001] === 'S') lat = -lat;
+                if (g[0x0003] === 'W') lng = -lng;
+                if (Number.isFinite(lat) && Number.isFinite(lng) && (lat || lng)) { res.lat = lat; res.lng = lng; }
+              }
+            }
+            break;
+          } else if ((marker & 0xFF00) !== 0xFF00) break;
+          else off += view.getUint16(off, false);
+        }
+      } catch (e) {}
+      return res;
+    }
+
+    function fmtCoords(lat, lng) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+      return `${Math.abs(lat).toFixed(5)}°${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lng).toFixed(5)}°${lng >= 0 ? 'E' : 'W'}`;
+    }
+
+    function getPosOnce(high, timeout) {
+      return new Promise((res, rej) => {
+        if (!navigator.geolocation) return rej({ code: -1 });
+        navigator.geolocation.getCurrentPosition(
+          p => res({ lat: p.coords.latitude, lng: p.coords.longitude, ts: Date.now() }),
+          e => rej(e || { code: 2 }),
+          { enableHighAccuracy: high, timeout, maximumAge: 180000 }
+        );
+      });
+    }
+
+    async function getDeviceGps() {
+      if (cachedGps && Date.now() - cachedGps.ts < 5 * 60 * 1000) { lastGpsError = ''; return cachedGps; }
+      if (!navigator.geolocation) { lastGpsError = 'unsupported'; return null; }
+      try {
+        cachedGps = await getPosOnce(true, 4500);
+        lastGpsError = '';
+        return cachedGps;
+      } catch (err) {
+        if (err && err.code === 1) { lastGpsError = 'denied'; return null; }
+        try {
+          cachedGps = await getPosOnce(false, 4500);
+          lastGpsError = '';
+          return cachedGps;
+        } catch (e2) {
+          lastGpsError = e2 && e2.code === 1 ? 'denied' : 'timeout';
+          return null;
+        }
+      }
+    }
+
+    async function reverseGeocode(lat, lng) {
+      const k = `${lat.toFixed(4)},${lng.toFixed(4)}`;
+      if (geocodeCache[k]) return geocodeCache[k];
+      try {
+        const r = await callApi('reverseGeocode', { lat, lng });
+        if (r && r.ok && r.address) { geocodeCache[k] = r.address; return r.address; }
+      } catch (e) {}
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&accept-language=zh-HK`);
+        if (resp.ok) {
+          const d = await resp.json();
+          const a = d.address || {};
+          const addr = [a.amenity || a.building || a.mall || '', [a.house_number, a.road].filter(Boolean).join(' '), a.suburb || a.city_district || '', a.city || ''].filter(Boolean).join(', ') || d.display_name || '';
+          if (addr) { geocodeCache[k] = addr; return addr; }
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function warmGps() {
+      if (gpsWarming || (cachedGps && Date.now() - cachedGps.ts < 2 * 60 * 1000)) return;
+      gpsWarming = true;
+      getDeviceGps()
+        .then(async p => { if (p && !p.address) p.address = await reverseGeocode(p.lat, p.lng); })
+        .finally(() => {
+          gpsWarming = false;
+          const el = document.getElementById('live-gps-status');
+          if (el) el.outerHTML = gpsStatusHtml();
+        });
+    }
+
+    function gpsStatusHtml() {
+      if (cachedGps && Date.now() - cachedGps.ts < 5 * 60 * 1000) {
+        return `<div id="live-gps-status" style="font-size:11.5px;color:var(--pass);font-weight:600;text-align:center;">📍 定位已鎖定：${esc(cachedGps.address || fmtCoords(cachedGps.lat, cachedGps.lng))}</div>`;
+      }
+      if (lastGpsError === 'denied') {
+        return `<div id="live-gps-status" style="font-size:11.5px;color:var(--fail);font-weight:600;text-align:center;">⚠ 請允許瀏覽器「位置」權限以記錄拍攝地點</div>`;
+      }
+      if (gpsWarming) return `<div id="live-gps-status" style="font-size:11.5px;color:var(--ink-3);text-align:center;">正在取得手機定位…</div>`;
+      return `<div id="live-gps-status" style="font-size:11.5px;color:var(--ink-3);text-align:center;">按「即時影相」時會自動讀取手機定位</div>`;
+    }
+
+    async function processPhoto(file, label, source) {
+      let exif = { dateTime: '', lat: null, lng: null };
+      try { exif = parseJpegExif(await file.arrayBuffer()); } catch (e) {}
+
+      let takenAt = exif.dateTime || '';
+      let timeSource = 'EXIF';
+      if (!takenAt) {
+        if (file.lastModified && (source === 'gallery' || Math.abs(Date.now() - file.lastModified) > 15000)) {
+          takenAt = formatLocalDt(new Date(file.lastModified));
+          timeSource = 'File';
+        } else {
+          takenAt = formatLocalDt(new Date());
+          timeSource = source === 'gallery' ? 'Upload' : 'Live';
+        }
+      }
+
+      let lat = exif.lat, lng = exif.lng, gpsSource = lat !== null ? 'EXIF GPS' : '';
+      if (lat === null && source === 'camera') {
+        const g = await getDeviceGps();
+        if (g) { lat = g.lat; lng = g.lng; gpsSource = 'Device GPS'; }
+      }
+      const gpsText = lat !== null ? fmtCoords(lat, lng) : '';
+      let gpsAddress = '';
+      if (lat !== null) {
+        gpsAddress = (source === 'camera' && cachedGps && cachedGps.lat === lat && cachedGps.lng === lng && cachedGps.address)
+          ? cachedGps.address : await reverseGeocode(lat, lng);
+      }
+
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const maxDim = 1280;
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            if (w < 480) { const s = 480 / Math.max(1, w); w = 480; h = Math.max(320, Math.round(h * s)); }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const hasGps = !!(gpsAddress || gpsText);
+            const lines = [
+              { text: `${takenAt} (${timeSource})  ·  ${label}`, color: '#ffffff' },
+              { text: gpsAddress ? `地點: ${gpsAddress}` : gpsText ? `GPS: ${gpsText}` : '地點: 無定位資料', color: hasGps ? '#fde68a' : '#fca5a5' }
+            ];
+            const fs = Math.max(13, Math.min(22, Math.round(w * 0.022)));
+            const lh = Math.round(fs * 1.42), px = Math.round(fs), py = Math.round(fs * 0.7), aw = Math.max(4, Math.round(fs * 0.3));
+            const bh = py * 2 + lines.length * lh;
+            ctx.fillStyle = 'rgba(15,23,42,0.76)'; ctx.fillRect(0, h - bh, w, bh);
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, h - bh, aw, bh);
+            ctx.textBaseline = 'top';
+            ctx.font = `700 ${fs}px "PingFang HK", "Microsoft JhengHei", sans-serif`;
+            lines.forEach((ln, i) => {
+              let t = ln.text;
+              while (t.length > 4 && ctx.measureText(t).width > w - px * 2 - aw) t = t.slice(0, -1);
+              if (t !== ln.text) t += '…';
+              ctx.fillStyle = ln.color;
+              ctx.fillText(t, aw + px, h - bh + py + i * lh);
+            });
+            resolve({
+              name: file.name || `photo_${Date.now()}.jpg`,
+              capturedAt: new Date().toISOString(),
+              takenAt, timeSource, gpsAddress, gpsText, gpsSource, source,
+              locationLabel: gpsAddress || gpsText || '無定位資料',
+              dataUrl: canvas.toDataURL('image/jpeg', 0.80)
+            });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // =========================================================================
+    // RENDERER
+    // =========================================================================
+
+    function render() {
+      const stage = document.getElementById('question-stage');
+      const bar = document.getElementById('bottom-bar');
+      const back = document.getElementById('btn-top-back');
+      const hTitle = document.getElementById('header-title');
+      const hSub = document.getElementById('header-sub');
+      const pFill = document.getElementById('progress-fill');
+      const dot = document.getElementById('menu-count-dot');
+
+      if (state.audits.length) { dot.textContent = String(state.audits.length); dot.classList.remove('hidden'); }
+      else dot.classList.add('hidden');
+
+      pFill.className = 'progress-fill';
+
+      if (state.loading) {
+        back.classList.add('invisible');
+        bar.classList.add('hidden');
+        pFill.style.width = '10%';
+        stage.innerHTML = `<div class="q-card" style="text-align:center;padding:36px 20px;margin-top:40px;"><div class="spinner"></div><div style="font-weight:700;">正在載入最新問卷及店舖清單…</div></div>`;
+        return;
+      }
+
+      if (state.loadError) {
+        back.classList.add('invisible');
+        bar.classList.add('hidden');
+        stage.innerHTML = `<div class="q-card" style="text-align:center;padding:28px 20px;margin-top:40px;"><div style="font-weight:800;font-size:17px;color:var(--fail);margin-bottom:8px;">無法載入問卷設定</div><div style="font-size:13.5px;color:var(--ink-2);margin-bottom:16px;">${esc(state.loadError)}</div><button id="btn-retry-load" class="btn btn-dark btn-full">重試</button></div>`;
+        stage.querySelector('#btn-retry-load')?.addEventListener('click', loadConfig);
+        return;
+      }
+
+      const store = getStore();
+      if (!store && state.draft.screen !== 'store' && state.draft.screen !== 'done') state.draft.screen = 'store';
+      const screen = state.draft.screen;
+
+      // STORE SELECTION
+      if (screen === 'store') {
+        back.classList.add('invisible');
+        bar.classList.remove('hidden');
+        hTitle.textContent = '店舖核查問卷';
+        hSub.textContent = '';
+        pFill.style.width = '10%';
+
+        const q = (state.draft.storeQuery || '').toLowerCase().trim();
+        const filtered = state.stores.slice().sort((a, b) => a.STORECODE - b.STORECODE).filter(s =>
+          !q || String(s.STORECODE).includes(q) || (s.Customer || '').toLowerCase().includes(q) ||
+          (s.Store_Code || '').toLowerCase().includes(q) || (s.District || '').toLowerCase().includes(q)
+        );
+
+        stage.innerHTML = `
+          <span class="step-kicker">步驟 1 · 店舖資料</span>
+          <h1 class="step-title">選擇探訪日期及店舖</h1>
+          <div class="q-card">
+            <label class="field-label" for="inp-date">探訪日期 Visit Date</label>
+            <input type="date" id="inp-date" class="m-input tabular" value="${esc(state.draft.visitDate)}" />
+          </div>
+          <div class="q-card" style="display:flex;flex-direction:column;gap:10px;">
+            <label class="field-label" for="inp-search" style="margin:0;">選擇核查店舖 (${filtered.length} 間)</label>
+            <input type="search" id="inp-search" class="m-input" value="${esc(state.draft.storeQuery)}" placeholder="搜尋店舖名稱、地區或編號…" />
+            <div class="store-list">
+              ${filtered.map(s => {
+                const sel = Number(state.draft.storeCode) === s.STORECODE;
+                return `<button type="button" class="store-item ${sel ? 'selected' : ''}" data-pick="${s.STORECODE}">
+                  <span class="store-num tabular">${s.STORECODE}</span>
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-weight:700;font-size:14.5px;">${esc(s.Store_Code || s.Store_Name)}</div>
+                    <div style="font-size:12.5px;color:var(--ink-3);">${esc(s.District)} · ${esc(s.Customer)}</div>
+                  </div>
+                  ${sel ? '<span style="color:var(--pass);font-weight:800;font-size:18px;">✓</span>' : ''}
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+          ${store ? `<div class="store-info-confirm">
+            <div style="font-size:12.5px;font-weight:700;color:var(--pass);">✓ 請核對店舖地址</div>
+            <div class="store-info-row"><span>店舖</span><span>#${store.STORECODE} ${esc(store.Store_Code || store.Store_Name)}</span></div>
+            <div class="store-info-row"><span>地區</span><span>${esc(store.District)}</span></div>
+            <div class="store-info-row"><span>地址</span><span>${esc(store.Address)}</span></div>
+          </div>` : ''}
+        `;
+        bar.innerHTML = `<button id="btn-next" class="btn btn-dark btn-full" ${!store ? 'disabled' : ''}>確認店舖，開始核查 →</button>`;
+
+        stage.querySelector('#inp-date').onchange = e => { state.draft.visitDate = e.target.value || todayIso(); saveJson(DRAFT_KEY, state.draft); };
+        stage.querySelector('#inp-search').oninput = e => {
+          state.draft.storeQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const ni = document.getElementById('inp-search'); if (ni) { ni.focus(); ni.setSelectionRange(pos, pos); }
+        };
+        stage.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+          const code = Number(b.dataset.pick);
+          if (state.draft.storeCode && Number(state.draft.storeCode) !== code) state.draft.completedSections = [];
+          state.draft.storeCode = code; saveJson(DRAFT_KEY, state.draft); render();
+        });
+        bar.querySelector('#btn-next').onclick = () => { if (getStore()) { state.draft.screen = 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); } };
+        return;
+      }
+
+      // SECTION HUB
+      if (screen === 'hub') {
+        back.classList.remove('invisible');
+        back.onclick = () => { state.draft.screen = 'store'; saveJson(DRAFT_KEY, state.draft); render(); };
+        bar.classList.remove('hidden');
+        hTitle.textContent = `#${store.STORECODE} ${store.Store_Code || store.Store_Name}`;
+        hSub.textContent = `${state.draft.visitDate} · ${store.District}`;
+
+        const applicable = getApplicableSections(store);
+        const doneSet = new Set(state.draft.completedSections);
+        const doneCount = applicable.filter(s => doneSet.has(s.id ? s.id : s)).length;
+        const allDone = applicable.length > 0 && doneCount === applicable.length;
+        pFill.style.width = `${Math.round(20 + (doneCount / Math.max(1, applicable.length)) * 65)}%`;
+        if (allDone) pFill.classList.add('t-pass');
+
+        stage.innerHTML = `
+          <span class="step-kicker ${allDone ? 't-pass' : ''}">已完成 ${doneCount} / ${applicable.length} 部份</span>
+          <h1 class="step-title">請選擇答題部份</h1>
+          <p class="step-desc">按任意次序逐一完成以下核查項目。</p>
+          ${applicable.map(sec => {
+            const idx = state.sections.indexOf(sec) % 3;
+            const isDone = doneSet.has(sec);
+            const abbr = sec.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || 'S';
+            return `<button type="button" class="section-btn sec-t-${idx} ${isDone ? 'done' : ''}" data-sec="${esc(sec)}">
+              <span class="sec-badge">${isDone ? '✓' : esc(abbr)}</span>
+              <div><div class="sec-title">${esc(sec)}</div><div class="sec-sub">${getSectionSteps(sec, store).length} 頁核查項目</div></div>
+              <span class="sec-arrow">${isDone ? '已完成' : '進入 →'}</span>
+            </button>`;
+          }).join('')}
+        `;
+        bar.innerHTML = `<button id="btn-to-auditor" class="btn ${allDone ? 'btn-pass' : 'btn-outline'} btn-full">${allDone ? '全部完成，輸入核查員編號 →' : '直接前往提交頁面 →'}</button>`;
+        stage.querySelectorAll('[data-sec]').forEach(b => b.onclick = () => {
+          state.draft.screen = `step:${b.dataset.sec}:0`;
+          saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0);
+        });
+        bar.querySelector('#btn-to-auditor').onclick = () => { state.draft.screen = 'auditor'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+        return;
+      }
+
+      // DYNAMIC STEP SCREEN (step:<section>:<index>)
+      if (screen.startsWith('step:')) {
+        const [, secName, idxStr] = screen.split(':');
+        const idx = Number(idxStr);
+        const steps = getSectionSteps(secName, store);
+        const cur = steps[idx];
+        if (!cur) { state.draft.screen = 'hub'; render(); return; }
+
+        const tIdx = state.sections.indexOf(secName) % 3;
+        const stepNum = idx + 1, total = steps.length, isLast = idx === total - 1;
+        back.classList.remove('invisible');
+        back.onclick = () => { state.draft.screen = idx > 0 ? `step:${secName}:${idx - 1}` : 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+        bar.classList.remove('hidden');
+        hTitle.textContent = `${secName} · 第 ${stepNum} / ${total} 題`;
+        hSub.textContent = `#${store.STORECODE} ${store.Store_Code || store.Store_Name}`;
+        pFill.classList.add(`t-${tIdx}`);
+        pFill.style.width = `${Math.round((stepNum / total) * 100)}%`;
+
+        let body = '';
+        if (cur.type === 'items') {
+          if (cur.category === 'Price') {
+            body = `<span class="step-kicker t-${tIdx}">${esc(secName)} · 第 ${stepNum}/${total} 題</span>
+              <h1 class="step-title">${esc(secName)} 價錢追蹤</h1>
+              <p class="step-desc">請輸入貨架標示售價（HK$），無售賣可留空。</p>
+              ${cur.items.map(it => `
+                <div class="price-card-item">
+                  <div class="price-item-head">${it.brand ? `<span class="brand-tag">${esc(it.brand)}</span>` : ''}<span>${esc(it.label)}</span></div>
+                  <div class="price-field"><span class="price-prefix">HK$</span>
+                    <input type="number" inputmode="decimal" min="0" step="any" class="m-input tabular" data-price="${esc(it.varId)}" value="${esc(state.draft.answers[it.varId] ?? '')}" placeholder="輸入價錢（無售賣可留空）" />
+                  </div>
+                </div>`).join('')}`;
+          } else {
+            const opts = state.options[cur.category] || [];
+            const titleMap = { Display: '展示架合規', GSKU: 'GSKU 貨架狀態', TPR: '優惠推廣 (TPR)', SBD: '貨架陳列 (SBD)', Promoter: 'Promoter 當值檢查' };
+            body = `<span class="step-kicker t-${tIdx}">${esc(secName)} · 第 ${stepNum}/${total} 題</span>
+              <h1 class="step-title">${esc(secName)} ${titleMap[cur.category] || cur.category}</h1>
+              ${cur.category === 'SBD' && store.BraunShelving_type ? `<p class="step-desc">陳列類型：<strong>${esc(store.BraunShelving_type)}</strong></p>` : ''}
+              ${cur.items.map(it => {
+                const v = state.draft.answers[it.varId];
+                const selOpt = opts.find(o => o.code === Number(v));
+                return `<div class="q-card">
+                  <div class="q-card-title">${esc(it.label)}${it.zh ? ` <span style="font-weight:500;color:var(--ink-3);">(${esc(it.zh)})</span>` : ''}</div>
+                  <div class="choice-list">
+                    ${opts.map(o => {
+                      const sel = Number(v) === o.code;
+                      return `<button type="button" class="choice-btn ${sel ? 'selected st-' + o.status : ''}" data-var="${esc(it.varId)}" data-code="${o.code}">
+                        <span class="choice-radio">${sel ? '✓' : ''}</span><span>${esc(o.label)}</span>
+                      </button>`;
+                    }).join('')}
+                  </div>
+                  ${selOpt && selOpt.requiresReason ? `<div class="reason-wrap">
+                    <label class="field-label" style="color:var(--fail);">請說明不合格原因 *</label>
+                    <input type="text" class="m-input" data-reason="${esc(it.varId)}_reason" value="${esc(state.draft.answers[it.varId + '_reason'] || '')}" placeholder="請輸入原因…" />
+                  </div>` : ''}
+                </div>`;
+              }).join('')}`;
+          }
+        } else {
+          const list = state.draft.photos[cur.photoKey] || [];
+          const pLabel = `${secName} ${cur.category}`;
+          body = `<span class="step-kicker t-${tIdx}">${esc(secName)} · 第 ${stepNum}/${total} 題</span>
+            <h1 class="step-title">上載 ${esc(pLabel)} 相片</h1>
+            <div class="q-card" style="display:flex;flex-direction:column;gap:14px;">
+              <div style="text-align:center;">
+                <div style="font-size:16px;font-weight:800;">${esc(pLabel)} 相片</div>
+                <div style="font-size:12.5px;color:var(--ink-3);margin-top:4px;">相片會自動印上拍攝時間及實際地點</div>
+              </div>
+              <div class="photo-actions-row">
+                <label class="photo-mini-btn primary" data-cam-trig="1">
+                  <input type="file" accept="image/*" capture="environment" data-photo="${esc(cur.photoKey)}" data-src="camera" data-lbl="${esc(pLabel)}" style="display:none;" />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span>即時影相</span>
+                </label>
+                <label class="photo-mini-btn">
+                  <input type="file" accept="image/*" multiple data-photo="${esc(cur.photoKey)}" data-src="gallery" data-lbl="${esc(pLabel)}" style="display:none;" />
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  <span>從相簿上載</span>
+                </label>
+              </div>
+              ${gpsStatusHtml()}
+              ${list.length ? `<div style="font-size:13px;font-weight:700;color:var(--pass);">已上載 ${list.length} 張相片（點擊放大）</div>
+                <div class="photo-grid">${list.map((ph, i) => `<div class="photo-thumb"><img src="${ph.dataUrl}" data-zoom="${esc(cur.photoKey)}:${i}" /><button type="button" class="photo-del" data-del="${esc(cur.photoKey)}:${i}">×</button></div>`).join('')}</div>`
+                : `<div style="text-align:center;padding:14px 8px;color:var(--ink-3);font-size:13.5px;">尚未上載相片</div>`}
+            </div>`;
+        }
+
+        stage.innerHTML = body;
+        bar.innerHTML = `<button id="btn-prev" class="btn btn-soft" style="min-width:96px;">${idx > 0 ? '上一題' : '目錄'}</button>
+          <button id="btn-next" class="btn btn-t-${tIdx} btn-full">${isLast ? `完成 ${esc(secName)} ✓` : '下一題 →'}</button>`;
+
+        stage.querySelectorAll('.choice-btn[data-var]').forEach(b => b.onclick = () => {
+          state.draft.answers[b.dataset.var] = Number(b.dataset.code);
+          saveJson(DRAFT_KEY, state.draft);
+          const y = window.scrollY; render(); window.scrollTo(0, y);
+        });
+        stage.querySelectorAll('[data-reason]').forEach(i => i.oninput = e => { state.draft.answers[i.dataset.reason] = e.target.value; saveJson(DRAFT_KEY, state.draft); });
+        stage.querySelectorAll('[data-price]').forEach(i => i.oninput = e => { state.draft.answers[i.dataset.price] = e.target.value === '' ? '' : Number(e.target.value); saveJson(DRAFT_KEY, state.draft); });
+
+        if (stage.querySelector('[data-cam-trig]')) {
+          stage.querySelectorAll('[data-cam-trig]').forEach(l => l.addEventListener('click', warmGps));
+          warmGps();
+        }
+
+        stage.querySelectorAll('input[data-photo]').forEach(inp => inp.onchange = async e => {
+          const pk = inp.dataset.photo, src = inp.dataset.src, lbl = inp.dataset.lbl;
+          const files = Array.from(e.target.files || []);
+          if (!state.draft.photos[pk]) state.draft.photos[pk] = [];
+          let added = 0, diffDate = 0;
+          for (const f of files) {
+            try {
+              const ph = await processPhoto(f, lbl, src);
+              if (ph.takenAt && ph.takenAt.slice(0, 10) !== state.draft.visitDate) diffDate++;
+              state.draft.photos[pk].push(ph); added++;
+            } catch (err) { toast('相片讀取失敗', 'warn'); }
+          }
+          inp.value = ''; saveJson(DRAFT_KEY, state.draft); render();
+          if (diffDate) toast(`有 ${diffDate} 張相片拍攝日期與探訪日期不同，請確認`, 'warn');
+          else if (added) toast(`已加入 ${added} 張相片`, 'pass');
+        });
+        stage.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+          const [pk, i] = b.dataset.del.split(':');
+          state.draft.photos[pk].splice(Number(i), 1);
+          saveJson(DRAFT_KEY, state.draft); render();
+        });
+        stage.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => {
+          const [pk, i] = im.dataset.zoom.split(':');
+          const ph = state.draft.photos[pk]?.[Number(i)]; if (!ph) return;
+          const meta = [
+            ph.takenAt ? `拍攝時間：${esc(ph.takenAt)} (${esc(ph.timeSource)})` : '',
+            ph.gpsAddress ? `地點：${esc(ph.gpsAddress)}` : '',
+            ph.gpsText ? `GPS：${esc(ph.gpsText)} (${esc(ph.gpsSource)})` : (ph.gpsAddress ? '' : '地點：無定位資料')
+          ].filter(Boolean).join('<br/>');
+          openSheet('相片預覽', `<img src="${ph.dataUrl}" style="width:100%;border-radius:12px;" /><div style="font-size:12.5px;color:var(--ink-2);background:var(--subtle);padding:10px 12px;border-radius:10px;">${meta}</div>`);
+        });
+
+        bar.querySelector('#btn-prev').onclick = () => { state.draft.screen = idx > 0 ? `step:${secName}:${idx - 1}` : 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+        bar.querySelector('#btn-next').onclick = () => {
+          if (cur.type === 'items' && cur.category === 'SBD') {
+            for (const it of cur.items) {
+              if (Number(state.draft.answers[it.varId]) === 2 && !String(state.draft.answers[it.varId + '_reason'] || '').trim()) {
+                toast(`請填寫「${it.label}」的不合格原因`, 'warn'); return;
+              }
+            }
+          }
+          if (!isLast) { state.draft.screen = `step:${secName}:${idx + 1}`; }
+          else {
+            if (!state.draft.completedSections.includes(secName)) state.draft.completedSections.push(secName);
+            const allDone = getApplicableSections(store).every(s => state.draft.completedSections.includes(s));
+            toast(allDone ? '全部部份已完成！' : '已儲存此部份 ✓', 'pass');
+            state.draft.screen = allDone ? 'auditor' : 'hub';
+          }
+          saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0);
+        };
+        return;
+      }
+
+      // AUDITOR SIGN-OFF
+      if (screen === 'auditor') {
+        back.classList.remove('invisible');
+        back.onclick = () => { state.draft.screen = 'hub'; saveJson(DRAFT_KEY, state.draft); render(); };
+        bar.classList.remove('hidden');
+        hTitle.textContent = '最後一步 · 提交問卷';
+        hSub.textContent = `#${store.STORECODE} ${store.Store_Code || store.Store_Name}`;
+        pFill.classList.add('t-pass'); pFill.style.width = '95%';
+
+        const pTot = Object.values(state.draft.photos).reduce((s, a) => s + (a?.length || 0), 0);
+        stage.innerHTML = `<span class="step-kicker t-pass">最後一步</span>
+          <h1 class="step-title">輸入核查員編號並提交</h1>
+          <div class="q-card"><label class="field-label" for="inp-aud">核查員編號 Auditor Number *</label>
+            <input type="text" id="inp-aud" class="m-input" value="${esc(state.draft.auditor)}" placeholder="例如：A01" autocomplete="off" />
+          </div>
+          <div class="store-info-confirm">
+            <div class="store-info-row"><span>日期</span><span>${esc(state.draft.visitDate)}</span></div>
+            <div class="store-info-row"><span>店舖</span><span>#${store.STORECODE} ${esc(store.Store_Code || store.Store_Name)}</span></div>
+            <div class="store-info-row"><span>相片</span><span>${pTot} 張</span></div>
+          </div>`;
+        bar.innerHTML = `<button id="btn-back-hub" class="btn btn-soft" style="min-width:96px;" ${state.isSubmitting ? 'disabled' : ''}>返回</button>
+          <button id="btn-submit" class="btn btn-pass btn-full" ${state.isSubmitting ? 'disabled' : ''}>${state.isSubmitting ? '正在上載…' : '提交問卷 ✓'}</button>`;
+        stage.querySelector('#inp-aud').oninput = e => { state.draft.auditor = e.target.value; saveJson(DRAFT_KEY, state.draft); };
+        bar.querySelector('#btn-back-hub').onclick = () => { state.draft.screen = 'hub'; saveJson(DRAFT_KEY, state.draft); render(); };
+        bar.querySelector('#btn-submit').onclick = () => submitAudit(store);
+        return;
+      }
+
+      // DONE (No Google Drive link button)
+      if (screen === 'done') {
+        back.classList.add('invisible');
+        bar.classList.add('hidden');
+        hTitle.textContent = '提交成功'; hSub.textContent = '';
+        pFill.classList.add('t-pass'); pFill.style.width = '100%';
+        const info = state.draft.lastSubmitted || {};
+        stage.innerHTML = `<div class="done-box">
+          <div class="done-circle">✓</div>
+          <h1 class="step-title" style="margin-bottom:8px;">問卷已成功提交</h1>
+          ${info.cloudSynced ? `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background:var(--pass-soft);color:var(--pass);font-size:12.5px;font-weight:700;margin-bottom:14px;">✓ 已寫入 Google 試算表</div>` : `<div style="display:inline-block;padding:5px 12px;border-radius:999px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;font-weight:700;margin-bottom:14px;">⚠ 網絡異常：已暫存手機，請稍後按右上角「☰」重試同步</div>`}
+          <p class="step-desc" style="margin:0 0 18px;">#${esc(info.storeCode)} ${esc(info.storeName)}<br/>核查員：${esc(info.auditor)} · 相片：${info.photoCount} 張</p>
+          <button id="btn-new-visit" class="btn btn-dark btn-full">核查下一間店舖</button>
+        </div>`;
+        stage.querySelector('#btn-new-visit').onclick = () => { state.draft = emptyDraft(); saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+      }
+    }
+
+    async function submitAudit(store) {
+      if (state.isSubmitting) return;
+      const auditor = String(state.draft.auditor || '').trim();
+      if (!auditor) { toast('請輸入核查員編號', 'warn'); return; }
+      const storeInfo = buildStoreInfo(state.draft.visitDate, store);
+      const id = `AUD-${storeInfo.StoreInfo_4}-${String(state.audits.length + 1).padStart(3, '0')}`;
+      const photoCount = Object.values(state.draft.photos).reduce((s, a) => s + (a?.length || 0), 0);
+      const rec = {
+        id, cloudSynced: false, syncPending: false, savedPhotoCount: photoCount,
+        submittedAt: new Date().toISOString(), visitDate: state.draft.visitDate,
+        storeCode: store.STORECODE, storeSnapshot: { ...store }, storeInfo, auditor,
+        answers: { Q_1: state.draft.visitDate, STORECODE: store.STORECODE, ...storeInfo, ...state.draft.answers, Auditor: auditor },
+        photos: JSON.parse(JSON.stringify(state.draft.photos))
+      };
+
+      state.isSubmitting = true; render();
+      try {
+        const res = await callApi('submitAudit', { record: rec });
+        if (res && res.ok) {
+          rec.id = res.auditId || rec.id;
+          rec.cloudSynced = true;
+          rec.photos = {};
+        } else throw new Error(res?.error || 'Upload failed');
+      } catch (err) {
+        rec.syncPending = true;
+        toast('未能連接伺服器，已暫存於手機', 'warn');
+      } finally {
+        state.isSubmitting = false;
+      }
+
+      state.audits.unshift(rec);
+      saveJson(AUDITS_KEY, state.audits);
+      state.draft = emptyDraft();
+      state.draft.screen = 'done';
+      state.draft.lastSubmitted = { storeCode: store.STORECODE, storeName: store.Store_Code || store.Store_Name, auditor, photoCount, cloudSynced: rec.cloudSynced };
+      saveJson(DRAFT_KEY, state.draft);
+      render(); window.scrollTo(0, 0);
+    }
+
+    function openSheet(title, html, onBind) {
+      const el = document.getElementById('sheet-backdrop');
+      el.innerHTML = `<div class="sheet-panel"><div class="sheet-head"><h3 class="sheet-title">${esc(title)}</h3><button id="sheet-x" class="icon-btn">✕</button></div><div class="sheet-body">${html}</div></div>`;
+      el.classList.remove('hidden');
+      el.querySelector('#sheet-x').onclick = () => { el.classList.add('hidden'); el.innerHTML = ''; };
+      el.onclick = e => { if (e.target === el) { el.classList.add('hidden'); el.innerHTML = ''; } };
+      if (onBind) onBind(el);
+    }
+
+    function openMenu() {
+      const html = `<button id="m-reset" class="btn btn-outline btn-sm">重設目前未提交問卷</button>
+        <div style="font-size:13px;font-weight:700;color:var(--ink-2);">本機紀錄 (${state.audits.length})</div>
+        ${state.audits.length ? state.audits.map(a => `<div class="record-row">
+          <div><div style="font-weight:700;font-size:14px;">#${a.storeCode} ${esc(a.storeSnapshot?.Store_Code || '')}</div>
+          <div style="font-size:12px;color:var(--ink-3);">${esc(a.visitDate)} · ${esc(a.auditor)} · ${a.savedPhotoCount || 0} 張 · ${a.cloudSynced ? '<span style="color:var(--pass);">✓ 已同步</span>' : '<span style="color:var(--warn);">⚠ 待同步</span>'}</div></div>
+          <div style="display:flex;gap:4px;">${a.syncPending ? `<button class="btn btn-dark btn-sm" data-retry="${esc(a.id)}">同步</button>` : ''}<button class="btn btn-danger-text btn-sm" data-del="${esc(a.id)}">刪除</button></div>
+        </div>`).join('') : '<div style="text-align:center;color:var(--ink-3);padding:16px;">暫時未有紀錄</div>'}`;
+      openSheet('我的提交紀錄', html, s => {
+        s.querySelector('#m-reset').onclick = () => { if (confirm('重設目前未提交草稿？')) { state.draft = emptyDraft(); saveJson(DRAFT_KEY, state.draft); s.classList.add('hidden'); render(); } };
+        s.querySelectorAll('[data-retry]').forEach(b => b.onclick = async () => {
+          const rec = state.audits.find(x => x.id === b.dataset.retry); if (!rec) return;
+          toast('正在同步…');
+          try {
+            const res = await callApi('submitAudit', { record: rec });
+            if (res && res.ok) { rec.cloudSynced = true; rec.syncPending = false; rec.photos = {}; saveJson(AUDITS_KEY, state.audits); toast('已同步！', 'pass'); openMenu(); render(); }
+          } catch (e) { toast('同步失敗，請重試', 'warn'); }
+        });
+        s.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+          if (confirm('刪除此本機紀錄？')) { state.audits = state.audits.filter(x => x.id !== b.dataset.del); saveJson(AUDITS_KEY, state.audits); openMenu(); render(); }
+        });
+      });
+    }
+
+    async function loadConfig() {
+      state.loading = true; state.loadError = ''; render();
+      try {
+        const res = await callApi('getSurveyConfig');
+        if (!res || !res.ok) throw new Error(res?.error || '伺服器無回應');
+        state.stores = res.stores || [];
+        state.items = res.items || [];
+        state.options = res.options || {};
+        state.sections = [...new Set(state.items.filter(i => Number(i.active) === 1).map(i => i.section))];
+        state.loading = false;
+      } catch (err) {
+        state.loading = false;
+        state.loadError = err.message || '無法連線至 Google 試算表';
+      }
+      render();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('btn-open-menu').onclick = openMenu;
+      loadConfig();
+    });
+  })();
+  </script>
 </body>
 </html>
