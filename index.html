@@ -253,7 +253,7 @@
     // No store names, product SKUs, or client data exist in this public file;
     // everything is loaded dynamically from your private Google Sheet.
     // =========================================================================
-    window.SURVEY_API_URL = 'https://script.google.com/macros/s/AKfycby_BVytQd1PHnVwIq2h2cnG7laTZ8qJ8-dwT0NlsPYuo35wV8x3FphoUfulyJ7y41ZdqA/exec';
+    window.SURVEY_API_URL = 'PASTE_YOUR_EXEC_URL_HERE';
   </script>
 
   <script>
@@ -362,25 +362,102 @@
       return 'promoter';
     }
 
+    function getPhotoPageLabel(sectionName, category) {
+      const idx = state.sections.indexOf(sectionName);
+      if (category === 'Display') {
+        if (idx === 0) return 'Grooming';
+        if (idx === 1) return '電動牙刷';
+      }
+      return `${sectionName} ${category}`;
+    }
+
     function getSectionSteps(sectionName, store) {
       if (!store) return [];
       const steps = [];
+      let hasDisplay = false;
       const categories = ['Display', 'GSKU', 'Promoter'];
       categories.forEach(cat => {
         const vis = getVisibleItems(sectionName, cat, store);
         if (vis.length > 0) {
           steps.push({ type: 'items', section: sectionName, category: cat, items: vis });
-          if (cat === 'Display') {
-            steps.push({
-              type: 'photo',
-              section: sectionName,
-              category: cat,
-              photoKey: getPhotoBucketKey(sectionName, cat)
-            });
-          }
+          if (cat === 'Display') hasDisplay = true;
         }
       });
+      // Put Display photo upload at the END of the section (after Display & GSKU)
+      if (hasDisplay) {
+        steps.push({
+          type: 'photo',
+          section: sectionName,
+          category: 'Display',
+          photoKey: getPhotoBucketKey(sectionName, 'Display'),
+          label: getPhotoPageLabel(sectionName, 'Display')
+        });
+      }
       return steps;
+    }
+
+    function renderPhotoUploaderHtml(photoKey, pLabel, subtitle) {
+      const list = state.draft.photos[photoKey] || [];
+      return `<div class="q-card" style="display:flex;flex-direction:column;gap:14px;">
+        <div style="text-align:center;">
+          <div style="font-size:16px;font-weight:800;">${esc(pLabel)} 相片</div>
+          <div style="font-size:12.5px;color:var(--ink-3);margin-top:4px;">${esc(subtitle || '相片會自動印上拍攝時間及實際地點')}</div>
+        </div>
+        <div class="photo-actions-row">
+          <label class="photo-mini-btn primary" data-cam-trig="1">
+            <input type="file" accept="image/*" capture="environment" data-photo="${esc(photoKey)}" data-src="camera" data-lbl="${esc(pLabel)}" style="display:none;" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <span>即時影相</span>
+          </label>
+          <label class="photo-mini-btn">
+            <input type="file" accept="image/*" multiple data-photo="${esc(photoKey)}" data-src="gallery" data-lbl="${esc(pLabel)}" style="display:none;" />
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>從相簿上載</span>
+          </label>
+        </div>
+        ${gpsStatusHtml()}
+        ${list.length ? `<div style="font-size:13px;font-weight:700;color:var(--pass);">已上載 ${list.length} 張相片（點擊放大）</div>
+          <div class="photo-grid">${list.map((ph, i) => `<div class="photo-thumb"><img src="${ph.dataUrl}" data-zoom="${esc(photoKey)}:${i}" /><button type="button" class="photo-del" data-del="${esc(photoKey)}:${i}">×</button></div>`).join('')}</div>`
+          : `<div style="text-align:center;padding:14px 8px;color:var(--ink-3);font-size:13.5px;">尚未上載相片</div>`}
+      </div>`;
+    }
+
+    function bindPhotoUploaderEvents(stage) {
+      if (stage.querySelector('[data-cam-trig]')) {
+        stage.querySelectorAll('[data-cam-trig]').forEach(l => l.addEventListener('click', warmGps));
+        warmGps();
+      }
+      stage.querySelectorAll('input[data-photo]').forEach(inp => inp.onchange = async e => {
+        const pk = inp.dataset.photo, src = inp.dataset.src, lbl = inp.dataset.lbl;
+        const files = Array.from(e.target.files || []);
+        if (!state.draft.photos[pk]) state.draft.photos[pk] = [];
+        let added = 0, diffDate = 0;
+        for (const f of files) {
+          try {
+            const ph = await processPhoto(f, lbl, src);
+            if (ph.takenAt && ph.takenAt.slice(0, 10) !== state.draft.visitDate) diffDate++;
+            state.draft.photos[pk].push(ph); added++;
+          } catch (err) { toast('相片讀取失敗', 'warn'); }
+        }
+        inp.value = ''; saveJson(DRAFT_KEY, state.draft); render();
+        if (diffDate) toast(`有 ${diffDate} 張相片拍攝日期與探訪日期不同，請確認`, 'warn');
+        else if (added) toast(`已加入 ${added} 張相片`, 'pass');
+      });
+      stage.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        const [pk, i] = b.dataset.del.split(':');
+        state.draft.photos[pk].splice(Number(i), 1);
+        saveJson(DRAFT_KEY, state.draft); render();
+      });
+      stage.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => {
+        const [pk, i] = im.dataset.zoom.split(':');
+        const ph = state.draft.photos[pk]?.[Number(i)]; if (!ph) return;
+        const meta = [
+          ph.takenAt ? `拍攝時間：${esc(ph.takenAt)} (${esc(ph.timeSource)})` : '',
+          ph.gpsAddress ? `地點：${esc(ph.gpsAddress)}` : '',
+          ph.gpsText ? `GPS：${esc(ph.gpsText)} (${esc(ph.gpsSource)})` : (ph.gpsAddress ? '' : '地點：無定位資料')
+        ].filter(Boolean).join('<br/>');
+        openSheet('相片預覽', `<img src="${ph.dataUrl}" style="width:100%;border-radius:12px;" /><div style="font-size:12.5px;color:var(--ink-2);background:var(--subtle);padding:10px 12px;border-radius:10px;">${meta}</div>`);
+      });
     }
 
     function getVisibleItems(sectionName, category, store) {
@@ -735,14 +812,38 @@
           if (state.draft.storeCode && Number(state.draft.storeCode) !== code) state.draft.completedSections = [];
           state.draft.storeCode = code; saveJson(DRAFT_KEY, state.draft); render();
         });
-        bar.querySelector('#btn-next').onclick = () => { if (getStore()) { state.draft.screen = 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); } };
+        bar.querySelector('#btn-next').onclick = () => { if (getStore()) { state.draft.screen = 'store_photo'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); } };
+        return;
+      }
+
+      // STOREFRONT PHOTO (Right after picking store, before brand hub)
+      if (screen === 'store_photo') {
+        back.classList.remove('invisible');
+        back.onclick = () => { state.draft.screen = 'store'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+        bar.classList.remove('hidden');
+        hTitle.textContent = `#${store.STORECODE} ${store.Store_Code || store.Store_Name}`;
+        hSub.textContent = '店舖門口相片';
+        pFill.style.width = '18%';
+
+        stage.innerHTML = `
+          <span class="step-kicker">步驟 2 · 店舖門口</span>
+          <h1 class="step-title">上載店舖門口相片</h1>
+          <p class="step-desc">請拍攝店舖門口／招牌以作核查憑證。</p>
+          ${renderPhotoUploaderHtml('storeFront', '店舖門口', '相片會自動印上拍攝時間及實際地點')}
+        `;
+        bar.innerHTML = `<button id="btn-prev" class="btn btn-soft" style="min-width:96px;">上一頁</button>
+          <button id="btn-next" class="btn btn-dark btn-full">下一步：選擇答題部份 →</button>`;
+
+        bindPhotoUploaderEvents(stage);
+        bar.querySelector('#btn-prev').onclick = () => { state.draft.screen = 'store'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
+        bar.querySelector('#btn-next').onclick = () => { state.draft.screen = 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
         return;
       }
 
       // SECTION HUB
       if (screen === 'hub') {
         back.classList.remove('invisible');
-        back.onclick = () => { state.draft.screen = 'store'; saveJson(DRAFT_KEY, state.draft); render(); };
+        back.onclick = () => { state.draft.screen = 'store_photo'; saveJson(DRAFT_KEY, state.draft); render(); };
         bar.classList.remove('hidden');
         hTitle.textContent = `#${store.STORECODE} ${store.Store_Code || store.Store_Name}`;
         hSub.textContent = `${state.draft.visitDate} · ${store.District}`;
@@ -846,32 +947,10 @@
               }).join('')}`;
           }
         } else {
-          const list = state.draft.photos[cur.photoKey] || [];
-          const pLabel = `${secName} ${cur.category}`;
+          const pLabel = cur.label || getPhotoPageLabel(secName, cur.category);
           body = `<span class="step-kicker t-${tIdx}">${esc(secName)} · 第 ${stepNum}/${total} 題</span>
             <h1 class="step-title">上載 ${esc(pLabel)} 相片</h1>
-            <div class="q-card" style="display:flex;flex-direction:column;gap:14px;">
-              <div style="text-align:center;">
-                <div style="font-size:16px;font-weight:800;">${esc(pLabel)} 相片</div>
-                <div style="font-size:12.5px;color:var(--ink-3);margin-top:4px;">相片會自動印上拍攝時間及實際地點</div>
-              </div>
-              <div class="photo-actions-row">
-                <label class="photo-mini-btn primary" data-cam-trig="1">
-                  <input type="file" accept="image/*" capture="environment" data-photo="${esc(cur.photoKey)}" data-src="camera" data-lbl="${esc(pLabel)}" style="display:none;" />
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  <span>即時影相</span>
-                </label>
-                <label class="photo-mini-btn">
-                  <input type="file" accept="image/*" multiple data-photo="${esc(cur.photoKey)}" data-src="gallery" data-lbl="${esc(pLabel)}" style="display:none;" />
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                  <span>從相簿上載</span>
-                </label>
-              </div>
-              ${gpsStatusHtml()}
-              ${list.length ? `<div style="font-size:13px;font-weight:700;color:var(--pass);">已上載 ${list.length} 張相片（點擊放大）</div>
-                <div class="photo-grid">${list.map((ph, i) => `<div class="photo-thumb"><img src="${ph.dataUrl}" data-zoom="${esc(cur.photoKey)}:${i}" /><button type="button" class="photo-del" data-del="${esc(cur.photoKey)}:${i}">×</button></div>`).join('')}</div>`
-                : `<div style="text-align:center;padding:14px 8px;color:var(--ink-3);font-size:13.5px;">尚未上載相片</div>`}
-            </div>`;
+            ${renderPhotoUploaderHtml(cur.photoKey, pLabel, '相片會自動印上拍攝時間及實際地點')}`;
         }
 
         stage.innerHTML = body;
@@ -886,44 +965,9 @@
         stage.querySelectorAll('[data-reason]').forEach(i => i.oninput = e => { state.draft.answers[i.dataset.reason] = e.target.value; saveJson(DRAFT_KEY, state.draft); });
         stage.querySelectorAll('[data-price]').forEach(i => i.oninput = e => { state.draft.answers[i.dataset.price] = e.target.value === '' ? '' : Number(e.target.value); saveJson(DRAFT_KEY, state.draft); });
 
-        if (stage.querySelector('[data-cam-trig]')) {
-          stage.querySelectorAll('[data-cam-trig]').forEach(l => l.addEventListener('click', warmGps));
-          warmGps();
-        }
-
-        stage.querySelectorAll('input[data-photo]').forEach(inp => inp.onchange = async e => {
-          const pk = inp.dataset.photo, src = inp.dataset.src, lbl = inp.dataset.lbl;
-          const files = Array.from(e.target.files || []);
-          if (!state.draft.photos[pk]) state.draft.photos[pk] = [];
-          let added = 0, diffDate = 0;
-          for (const f of files) {
-            try {
-              const ph = await processPhoto(f, lbl, src);
-              if (ph.takenAt && ph.takenAt.slice(0, 10) !== state.draft.visitDate) diffDate++;
-              state.draft.photos[pk].push(ph); added++;
-            } catch (err) { toast('相片讀取失敗', 'warn'); }
-          }
-          inp.value = ''; saveJson(DRAFT_KEY, state.draft); render();
-          if (diffDate) toast(`有 ${diffDate} 張相片拍攝日期與探訪日期不同，請確認`, 'warn');
-          else if (added) toast(`已加入 ${added} 張相片`, 'pass');
-        });
-        stage.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-          const [pk, i] = b.dataset.del.split(':');
-          state.draft.photos[pk].splice(Number(i), 1);
-          saveJson(DRAFT_KEY, state.draft); render();
-        });
+        bindPhotoUploaderEvents(stage);
         stage.querySelectorAll('[data-prod-zoom]').forEach(im => im.onclick = () => {
           openSheet(im.dataset.prodTitle || '產品圖片', `<img src="${esc(im.dataset.prodZoom)}" style="width:100%;max-height:70vh;object-fit:contain;border-radius:12px;background:#fff;" />`);
-        });
-        stage.querySelectorAll('[data-zoom]').forEach(im => im.onclick = () => {
-          const [pk, i] = im.dataset.zoom.split(':');
-          const ph = state.draft.photos[pk]?.[Number(i)]; if (!ph) return;
-          const meta = [
-            ph.takenAt ? `拍攝時間：${esc(ph.takenAt)} (${esc(ph.timeSource)})` : '',
-            ph.gpsAddress ? `地點：${esc(ph.gpsAddress)}` : '',
-            ph.gpsText ? `GPS：${esc(ph.gpsText)} (${esc(ph.gpsSource)})` : (ph.gpsAddress ? '' : '地點：無定位資料')
-          ].filter(Boolean).join('<br/>');
-          openSheet('相片預覽', `<img src="${ph.dataUrl}" style="width:100%;border-radius:12px;" /><div style="font-size:12.5px;color:var(--ink-2);background:var(--subtle);padding:10px 12px;border-radius:10px;">${meta}</div>`);
         });
 
         bar.querySelector('#btn-prev').onclick = () => { state.draft.screen = idx > 0 ? `step:${secName}:${idx - 1}` : 'hub'; saveJson(DRAFT_KEY, state.draft); render(); window.scrollTo(0, 0); };
